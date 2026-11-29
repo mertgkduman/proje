@@ -2,7 +2,7 @@
 
 ## What This Is
 
-Türkiye'deki siyasi partilerin kuruluş bilgilerini, tüzüklerini, programlarını, kamuoyuna verdikleri sözleri, finansmanlarını, harcamalarını ve belgelenmiş uygulamalarını inceleyen bağımsız, tarafsız ve kaynak temelli bir araştırma arşividir. Dağınık bilgileri doğrulanabilir kaynaklarla bir araya getirerek herkesin aynı bilgiye erişmesini ve kendi değerlendirmesini yapmasını amaçlar. Standart parti dosyaları ve karşılaştırmalar, sekmelere ayrılmış Türkçe bir HTML raporu ve yeni belgelerle güncellenebilir ortak veri tabanı üzerinden sunulacaktır.
+Türkiye'deki siyasi partilerin kuruluş bilgilerini, tüzüklerini, programlarını, kamuoyuna verdikleri sözleri, finansmanlarını, harcamalarını ve belgelenmiş uygulamalarını inceleyen bağımsız, tarafsız ve kaynak temelli bir araştırma arşividir. Dağınık bilgileri doğrulanabilir kaynaklarla bir araya getirerek herkesin aynı bilgiye erişmesini ve kendi değerlendirmesini yapmasını amaçlar. Standart parti dosyaları ve karşılaştırmalar, sekmelere ayrılmış Türkçe bir HTML raporu ve yeni belgelerle güncellenebilir ortak veri tabanı üzerinden sunuluyor.
 
 ## Core Value
 
@@ -25,18 +25,13 @@ Kullanıcı `$gsd-verify-work 1 onaylıyorum` yanıtıyla sekiz UAT kontrolünü
 
 - ✓ Üyelik hakları, yönetim seçimi ve denetimi, görüş ifade mekanizmaları ile program ilke/hedef/araçlarının ortak konularda kaynaklı karşılaştırılması — Faz 3 (TUZ-01–04, PRG-01, KAR-01–02, RAP-02); 2026-11-16 kullanıcı kabulü 6/6.
 
+- ✓ Söylem ve belgelenmiş uygulamaların dokuz partide kaynaklarıyla karşılaştırılması — Faz 4 (UYG-01–02).
+- ✓ Mali dönem, örgüt kapsamı, para birimi ve kaynak pasajlarıyla 264 tutar kaydı — Faz 5 (MAL-01–03).
+- ✓ Paylaşılabilir ve klavyeyle kullanılabilen rapor, tarih ve gerekçesiyle izlenen bulgu geçmişi ve aynı kayıtlarla yeniden üretim — Faz 6 (RAP-01, RAP-03, VER-02–03).
+
 ### Active
 
-- [ ] Kamuoyuna açıklanan ilke ve vaatleri belgelenmiş uygulamalarla, ilgili aktör, tarih ve bağlam korunarak karşılaştırmak.
-- [ ] Finansman kaynaklarını ve harcama kalemlerini erişilebilen belgelere dayanarak incelemek; tutarların kapsadığı dönem ve para birimini kaydetmek.
-- [ ] Her önemli bulguya kaynak bağlantısı, belge tarihi, varsa sürüm, ilgili madde veya sayfa, erişim tarihi ve doğrulama tarihi eklemek.
-- [ ] Kaynak bağlantılarını ve elde edilen belgeleri, değişiklikleri izlenebilen bir belge arşivinde toplamak.
-- [ ] Kaynaktan doğrudan aktarılan metni siyah ve tırnak içinde; yapay zekâ tarafından kaynaklardan özetlenip düzenlenen metni koyu mavi göstermek; metin kökenini veri kayıtlarında korumak.
-- [ ] Olgusal bilgi, kaynağın kendi beyanı ve yorum arasındaki ayrımı korumak; kaynakta bulunmayan olgusal iddialar üretmemek.
-- [ ] Bulunamayan belgeyi “Bulunamadı”, erişilemeyen belgeyi “Erişilemedi”, doğrulanamayan iddiayı “Doğrulanamadı” olarak kaydetmek ve eksik bilgi listesini sunmak.
-- [ ] Bütün partilere aynı araştırma başlıklarını ve doğrulama ölçütlerini uygulayan tüzük, program ve söylem–uygulama karşılaştırmaları hazırlamak.
-- [ ] Herkesin okuyabileceği ve paylaşabileceği, sekmelere ayrılmış Türkçe HTML araştırma raporu oluşturmak.
-- [ ] Yeni bilgilerle güncellenebilen ve raporun dayandığı kayıtların izlenebildiği ortak veri tabanı oluşturmak.
+v1.0 ilk teslimi tamamlandı. Yeni belgelerin ve sonraki mali yılların incelenmesi yeni araştırma döngülerinde ele alınabilir.
 
 ### Out of Scope
 
@@ -215,4 +210,4 @@ Bu belge aşama geçişlerinde ve kilometre taşı sınırlarında güncellenir.
 4. Parti kapsamı, kaynaklar, kullanıcı geri bildirimi ve çıktılardaki güncel durumu Context bölümüne işle.
 
 ---
-*Last updated: 2026-11-16 after Phase 3 completion; explicit user UAT acceptance 6/6*
+*29 Kasım 2026 v1.0 kapanışı. Altı faz ve 35 gereksinim doğrulandı.*
