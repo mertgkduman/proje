@@ -1,0 +1,67 @@
+{
+  "release": "5bd44f3a4c484b3ca8cf63d0d47b19eb",
+  "base": "9c9875d93188491b977a3d561c6a5cc9",
+  "manifest": {
+    "index.html": "5bf5e59e56ca7ae4bff694cdbfee185053fbe3e8d145c0692dc5749782ddbcdb",
+    "records.json": "1a80249ba3a196286a89c9a1267f1f81b9a0410305ad14b1323a93e55bf4d638",
+    "records.sqlite3": "013b47c5450126a3be9122bfea4f3fbef740bc7080c8402a9c07d908b6087614"
+  },
+  "parties": 9,
+  "financial": 264,
+  "changes": {
+    "finding": 1,
+    "finding_evidence": 4,
+    "review": 1,
+    "finding_revision": 1
+  },
+  "sqlite_integrity": "ok",
+  "browser": {
+    "url": "https://mertgkduman.github.io/proje/arastirma/releases/5bd44f3a4c484b3ca8cf63d0d47b19eb/index.html",
+    "checks": [
+      {
+        "width": 360,
+        "keyboardTab": true,
+        "keyboardHistory": true,
+        "activeOld": true,
+        "oldCount": 1,
+        "finance": 264,
+        "quoteColor": "rgb(0, 0, 0)",
+        "summaryColor": "rgb(0, 51, 102)"
+      },
+      {
+        "width": 1365,
+        "keyboardTab": true,
+        "keyboardHistory": true,
+        "activeOld": true,
+        "oldCount": 1,
+        "finance": 264,
+        "quoteColor": "rgb(0, 0, 0)",
+        "summaryColor": "rgb(0, 51, 102)"
+      }
+    ],
+    "file": "https://mertgkduman.github.io/proje/objects/bc2081ef420b30bfbc2c7f6a8909fd5083f5a69ebbba85e6888c195deea810c3/original.pdf",
+    "tabs": 11,
+    "comparison": 4948,
+    "source": "source-0206-yeni-yol-distinct-identity",
+    "missing": true,
+    "fileBytes": 215245
+  },
+  "pages_commit": "d98d45c8ecff47c6773f01bb7c865468267c03e9",
+  "archive": {
+    "url": "https://github.com/mertgkduman/proje/releases/tag/data-archive-20261129-v1.0",
+    "bytes": 126208,
+    "sha256": "817a7596259c393b65369a2f00b53e097958bbb87034a846ee5579401ee24730",
+    "previous_base": "9079b7fa5bcb4af29ed4c552e38a5eeb"
+  },
+  "offline_rebuild": {
+    "sha256": "5bf5e59e56ca7ae4bff694cdbfee185053fbe3e8d145c0692dc5749782ddbcdb",
+    "sqlite_json_match": true
+  },
+  "tests": {
+    "targeted_passed": 15,
+    "browser_widths": [
+      360,
+      1365
+    ]
+  }
+}

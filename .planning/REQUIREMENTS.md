@@ -54,15 +54,15 @@ Bu maddeler onaylanan PROJECT.md ve kullanıcının kapsam/metin kökeni kararla
 - [x] **KAR-01**: Okur, partilerin tüzük düzenlemelerini aynı konular üzerinden, her hücrenin kanıtı veya eksik bilgi durumuyla karşılaştırabilir.
 - [x] **KAR-02**: Okur, partilerin programlarını aynı konular üzerinden, her hücrenin kanıtı veya eksik bilgi durumuyla karşılaştırabilir.
 - [x] **KAR-03**: Okur, açıklanan ilkeler ile belgelenmiş uygulamaların karşılaştırmalarını bütün partilere uygulanan ortak ölçütlerle görebilir.
-- [ ] **RAP-01**: Okur, parti bazlı ana sekmelerden ve Karşılaştırmalı Özet sekmesinden oluşan Türkçe HTML raporunu açabilir ve paylaşabilir; her parti altında ortak araştırma başlıklarını, ilgili sekmenin altında kaynakları ve metin içinde kaynak kaydına bağlantıları görebilir. Eksik bilgi durumu ve gerekçesi ilgili araştırma başlığında gösterilir.
+- [x] **RAP-01**: Okur, parti bazlı ana sekmelerden ve Karşılaştırmalı Özet sekmesinden oluşan Türkçe HTML raporunu açabilir ve paylaşabilir; her parti altında ortak araştırma başlıklarını, ilgili sekmenin altında kaynakları ve metin içinde kaynak kaydına bağlantıları görebilir. Eksik bilgi durumu ve gerekçesi ilgili araştırma başlığında gösterilir.
 - [x] **RAP-02**: Okur, rapordaki bulgulardan ve karşılaştırma hücrelerinden ilgili kaynak kaydına ve erişilebilen arşiv belgesine ulaşabilir.
-- [ ] **RAP-03**: Okur, rapor sekmelerini klavyeyle kullanabilir ve dar ekranda içerik kaybı olmadan okuyabilir.
+- [x] **RAP-03**: Okur, rapor sekmelerini klavyeyle kullanabilir ve dar ekranda içerik kaybı olmadan okuyabilir.
 
 ### Ortak veri tabanı ve güncelleme
 
 - [x] **VER-01**: Araştırmacı, parti, belge, bulgu ve karşılaştırma kayıtlarını ortak veri tabanında kaynak ilişkileri korunarak saklayabilir.
-- [ ] **VER-02**: Araştırmacı, yeni belge, belge sürümü ve bulgu ekleyebilir veya düzeltme yapabilir; değişiklik tarihi, gerekçesi ve önceki kayda bağlantı korunur.
-- [ ] **VER-03**: Araştırmacı, güncellenen ortak kayıtlardan parti dosyalarını, karşılaştırmaları ve HTML raporunu yeniden üretebilir.
+- [x] **VER-02**: Araştırmacı, yeni belge, belge sürümü ve bulgu ekleyebilir veya düzeltme yapabilir; değişiklik tarihi, gerekçesi ve önceki kayda bağlantı korunur.
+- [x] **VER-03**: Araştırmacı, güncellenen ortak kayıtlardan parti dosyalarını, karşılaştırmaları ve HTML raporunu yeniden üretebilir.
 
 ## v2 Requirements
 
@@ -141,12 +141,12 @@ Okur önce neden kurulduğunu, ne söylediğini/vaat ettiğini/yaptığını ve 
 | KAR-01 | Phase 3 | Complete |
 | KAR-02 | Phase 3 | Complete |
 | KAR-03 | Phase 4 | Complete |
-| RAP-01 | Phase 6 | Pending |
+| RAP-01 | Phase 6 | Complete |
 | RAP-02 | Phase 3 | Complete |
-| RAP-03 | Phase 6 | Pending |
+| RAP-03 | Phase 6 | Complete |
 | VER-01 | Phase 1 | Complete |
-| VER-02 | Phase 6 | Pending |
-| VER-03 | Phase 6 | Pending |
+| VER-02 | Phase 6 | Complete |
+| VER-03 | Phase 6 | Complete |
 
 **Coverage:**
 

@@ -26,18 +26,18 @@
     {
       "number": "5",
       "name": "Finansman ve harcamaların belgelenmesi",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "6",
       "name": "Güncellenebilir veri tabanı ve paylaşılabilir rapor",
-      "status": "pending"
+      "status": "complete"
     }
   ],
   "next": {
-    "command": "/gsd:progress --next",
-    "label": "Advance to the next step (plan phase 5)",
-    "reason": "Phase 5 of 6 — needs a plan"
+    "command": "/gsd:new-milestone",
+    "label": "Start a new milestone",
+    "reason": "All phases complete — start a new milestone"
   },
-  "updated_at": "2026-11-26T21:35:12.285Z"
+  "updated_at": "2026-11-29T21:10:03.530Z"
 }

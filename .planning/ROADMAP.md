@@ -18,7 +18,7 @@
 - [x] **Phase 3: Tüzük ve programların karşılaştırılması** - Okur, üyelik haklarını, parti yönetimini ve program ilkelerini bütün partiler için aynı konular üzerinden kaynaklarına ulaşarak karşılaştırabilir. (completed 2026-11-16)
 - [x] **Phase 4: Söylem ve belgelenmiş uygulamaların karşılaştırılması** - Okur, ilan edilen ilke ve vaatlerin belgelenmiş uygulamalarla ilişkisini ortak yöntem ve olay bağlamı içinde değerlendirebilir. (completed 2026-11-26)
 - [x] **Phase 5: Finansman ve harcamaların belgelenmesi** - Okur, partilerin erişilebilen gelir ve harcama bilgilerini dönem ve kapsam farklarını anlayarak inceleyebilir. (completed 2026-11-27)
-- [ ] **Phase 6: Güncellenebilir veri tabanı ve paylaşılabilir rapor** - Araştırmacı kaynak ve bulguları geçmişi korunarak güncelleyebilir; okur aynı kayıtlardan üretilen tam, erişilebilir ve paylaşılabilir HTML araştırma raporunu kullanabilir.
+- [x] **Phase 6: Güncellenebilir veri tabanı ve paylaşılabilir rapor** - Araştırmacı kaynak ve bulguları geçmişi korunarak güncelleyebilir; okur aynı kayıtlardan üretilen tam, erişilebilir ve paylaşılabilir HTML araştırma raporunu kullanabilir. (completed 2026-11-29)
 
 ## Phase Details
 
@@ -284,7 +284,7 @@ Eski 04-04–15’in kalan işleri ve kaynak kayıtları faz dizinindeki planlar
 3. Araştırmacı yeni belge, sürüm ve bulgu ekleyebilir veya bir kaydı düzeltebilir; değişiklik tarihi, gerekçesi ve önceki kayda bağlantı görülebilir.
 4. Araştırmacı güncellenen ortak kayıtlardan parti dosyalarını, karşılaştırmaları ve HTML raporunu yeniden üretebilir; kaynak, sürüm, metin kökeni ve eksik bilgi kayıtları çıktılar arasında tutarlı kalır.
 
-**Plans:** TBD
+**Plans:** 1/1 plans complete
 **UI hint**: yes
 
 ## Delivery Rules
@@ -308,7 +308,7 @@ Eski 04-04–15’in kalan işleri ve kaynak kayıtları faz dizinindeki planlar
 | 3. Tüzük ve programların karşılaştırılması | 16/16 | Complete    | 2026-11-16 |
 | 4. Söylem ve belgelenmiş uygulamaların karşılaştırılması | 4/4 | Complete    | 2026-11-26 |
 | 5. Finansman ve harcamaların belgelenmesi | 1/1 | Complete    | 2026-11-27 |
-| 6. Güncellenebilir veri tabanı ve paylaşılabilir rapor | 0/TBD | Not started | - |
+| 6. Güncellenebilir veri tabanı ve paylaşılabilir rapor | 1/1 | Complete    | 2026-11-29 |
 
 ---
 *26 Kasım 2026 güncellemesi. Faz 4’ün dokuz partilik ilk teslimi doğrulandı ve tamamlandı.*
