@@ -16,10 +16,12 @@ import uuid
 import ctypes
 import ctypes.util
 import re
+from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 from functools import lru_cache
 
-from rapor import RENDERER_VERSION, render_report, render_v31_report
+from rapor import RENDERER_VERSION, render_report, render_v31_report, render_v32_report
+import bulgu_revizyon
 from rapor_legacy import render_report as render_legacy_report
 from rapor_v2 import render_report as render_v2_report
 from rapor_v3 import render_report as render_v3_report
@@ -745,11 +747,33 @@ def check_comparison_input(path, inventory_path=None):
     return True
 
 
-def validate_synthesis_v2(data, synthesis):
+def synthesis_index(data):
+    reviews = defaultdict(list)
+    for row in data.get('comparison_semantic_review', []):
+        if row.get('subject_kind') == 'comparison_synthesis' and row.get('reviewer_kind') == 'agent':
+            reviews[row.get('subject_id')].append(row)
+    evidence = defaultdict(set)
+    for row in data['finding_evidence']:
+        evidence[row['finding_id']].add(row['passage_id'])
+    available = defaultdict(set)
+    for row in data['comparison_field']:
+        available[row['row_id']].update(evidence[row['summary_finding_id']] | evidence[row['quote_finding_id']])
+    links = defaultdict(set)
+    for row in data['comparison_synthesis_evidence']:
+        links[row['synthesis_id']].add(row['passage_id'])
+    return (reviews, available, links, {r['id']: r for r in data['comparison_row']},
+            {r['id']: r for r in data.get('comparison_review_scope', [])},
+            {r['id']: r for r in data.get('missing', [])},
+            {r['id']: r for r in data.get('attempt', [])},
+            {r['id']: r for r in data['passage']})
+
+
+def validate_synthesis_v2(data, synthesis, *, index=None):
     """Validate an author's explicit claim sides without inferring source meaning."""
-    matching = [r for r in data.get('comparison_semantic_review', [])
-                if r.get('subject_kind') == 'comparison_synthesis'
-                and r.get('subject_id') == synthesis['id'] and r.get('reviewer_kind') == 'agent']
+    if index is None:
+        index = synthesis_index(data)
+    reviews, available, links, rows, scopes, missing, attempts, passages = index
+    matching = reviews.get(synthesis['id'], ())
     if len(matching) != 1 or matching[0].get('result') != 'reviewed':
         raise ValueError('Sentez için yazarın ayrı anlam incelemesi gerekli')
     review = matching[0]
@@ -760,11 +784,6 @@ def validate_synthesis_v2(data, synthesis):
         raise ValueError('Sentez incelemesi sürümlü ve zamanlı olmalı')
     if reviewed_at.tzinfo is None or not isinstance(decision, dict) or set(decision) != {'contract_version','claim_type','explanation','sides'} or decision['contract_version'] != 2 or not isinstance(decision['explanation'], str) or not decision['explanation'].strip() or not isinstance(decision['sides'], list) or not decision['sides']:
         raise ValueError('Sentez iddiası ve gerekçeli tarafları gerekli')
-    rows = {r['id']: r for r in data['comparison_row']}
-    scopes = {r['id']: r for r in data.get('comparison_review_scope', [])}
-    missing = {r['id']: r for r in data.get('missing', [])}
-    attempts = {r['id']: r for r in data.get('attempt', [])}
-    passages = {r['id']: r for r in data['passage']}
     claimed, positive_parties, seen = set(), set(), set()
     for side in decision['sides']:
         if not isinstance(side, dict) or set(side) != {'party_id','row_id','support','refs'} or not isinstance(side['refs'], list) or not side['refs'] or any(not isinstance(ref, str) or not ref for ref in side['refs']) or len(side['refs']) != len(set(side['refs'])):
@@ -775,9 +794,7 @@ def validate_synthesis_v2(data, synthesis):
         seen.add(row['id'])
         refs = set(side['refs'])
         if side['support'] == 'passage' and row['state'] == 'evidence':
-            fids = {f[k] for f in data['comparison_field'] if f['row_id'] == row['id'] for k in ('summary_finding_id','quote_finding_id')}
-            available = {e['passage_id'] for e in data['finding_evidence'] if e['finding_id'] in fids}
-            if not refs <= available or any(p not in passages or passages[p]['version_id'] != row['version_id'] for p in refs):
+            if not refs <= available.get(row['id'], set()) or any(p not in passages or passages[p]['version_id'] != row['version_id'] for p in refs):
                 raise ValueError('Olumlu tarafın kendi konu pasajı gerekli')
             positive_parties.add(row['party_id'])
             claimed.update(refs)
@@ -805,7 +822,7 @@ def validate_synthesis_v2(data, synthesis):
             (kind == 'one_positive' and len(positive_parties) == 1 and any(s['support'] != 'passage' and s['party_id'] not in positive_parties for s in decision['sides'])) or
             (kind == 'status_only' and not positive_parties)):
         raise ValueError('İddia türü dayanaklı olumlu taraflarla uyuşmuyor')
-    linked = {e['passage_id'] for e in data['comparison_synthesis_evidence'] if e['synthesis_id'] == synthesis['id']}
+    linked = links.get(synthesis['id'], set())
     if linked != claimed:
         raise ValueError('Sentez pasaj ilişkileri iddiadaki olumlu taraflarla uyuşmalı')
     return True
@@ -1772,8 +1789,9 @@ def validate_completion_revisions(data):
             excluded_syntheses = completion_superseded_syntheses(data, revision, revisions, source, selection)
             if revision['stage'] == 'complete':
                 validate_source_basis_universe(projection, source, excluded, excluded_syntheses)
+                index = synthesis_index(projection)
                 for synthesis in selection['syntheses']:
-                    validate_synthesis_v2(projection, synthesis)
+                    validate_synthesis_v2(projection, synthesis, index=index)
                 validate_source_risk_review(projection, source, risk, review['decisions'])
             elif review.get('decisions'):
                 validate_source_risk_review(projection, source, [], review['decisions'])
@@ -1949,7 +1967,12 @@ def validate_comparisons(data):
     findings = {f['id']: f for f in data['finding']}
     attribution = {a['version_id']: a for a in data.get('source_attribution', [])}
     attrs = set(attribution)
-    evidence = data['finding_evidence']
+    evidence_by_finding = defaultdict(list)
+    for link in data['finding_evidence']:
+        evidence_by_finding[link['finding_id']].append(link)
+    fields_by_row = defaultdict(list)
+    for field in data['comparison_field']:
+        fields_by_row[field['row_id']].append(field)
     scopes = {s['id']: s for s in data['comparison_review_scope']}
     missing = {m['id']: m for m in data.get('missing', [])}
     attempts = {a['id']: a for a in data.get('attempt', [])}
@@ -2040,7 +2063,7 @@ def validate_comparisons(data):
             if row['source_role'] == 'charter' and not any(x in title for x in ('tüzük','tüzüğü')): raise ValueError('Tüzük kaynağı açıkça tanımlanmalı')
             if row['source_role'] == 'program' and 'program' not in title: raise ValueError('Program kaynağı açıkça tanımlanmalı')
         if row['version_id'] and not version: raise ValueError('Karşılaştırma sürümü yok')
-        fields = [f for f in data['comparison_field'] if f['row_id'] == row['id']]
+        fields = fields_by_row[row['id']]
         if row['state'] == 'evidence' and (not version or not fields): raise ValueError('Kaynaklı satır için sürüm ve alan gerekli')
         if row['state'] != 'evidence' and fields: raise ValueError('Kanıtsız satırda bulgu alanı olamaz')
         if row['state'] == 'no_explicit_statement':
@@ -2067,10 +2090,10 @@ def validate_comparisons(data):
             if not summary or not quote or summary['party_id'] != row['party_id'] or quote['party_id'] != row['party_id'] or summary['provenance'] != 'summary' or quote['provenance'] != 'quote' or summary['pair_id'] != quote['pair_id'] or summary['heading'] != quote['heading'] or summary['epistemic_type'] != quote['epistemic_type']:
                 raise ValueError('Aynı partiye ait özet ve alıntı çifti gerekli')
             for finding in (summary, quote):
-                ev = [e for e in evidence if e['finding_id'] == finding['id']]
+                ev = evidence_by_finding[finding['id']]
                 if not ev or any(passages[e['passage_id']]['version_id'] != row['version_id'] for e in ev):
                     raise ValueError('Alan kanıtı sürümle uyuşmuyor')
-            if not ({e['passage_id'] for e in evidence if e['finding_id'] == summary['id']} & {e['passage_id'] for e in evidence if e['finding_id'] == quote['id']}):
+            if not ({e['passage_id'] for e in evidence_by_finding[summary['id']]} & {e['passage_id'] for e in evidence_by_finding[quote['id']]}):
                 raise ValueError('Özet ve alıntı ortak pasaj gerektirir')
     groups = {}
     for row in rows.values():
@@ -2101,6 +2124,7 @@ def validate_comparisons(data):
     typed_synthesis_ids = {r.get('subject_id') for r in data.get('comparison_semantic_review', [])
                            if r.get('subject_kind') == 'comparison_synthesis'
                            and r.get('reviewer_kind') == 'agent'}
+    synthesis_indexes = {}
     for synthesis in data['comparison_synthesis']:
         if (synthesis['topic_id'],synthesis['taxonomy_version']) not in topics or not synthesis['text']:
             raise ValueError('Konu özeti geçersiz')
@@ -2110,18 +2134,30 @@ def validate_comparisons(data):
         typed_review = synthesis['id'] in typed_synthesis_ids
         if contract['version'] >= 2 and (synthesis['taxonomy_version'] == contract['taxonomy_version']
                                          or (synthesis['taxonomy_version'] >= 3 and typed_review)):
-            validate_synthesis_v2(synthesis_projections.get(synthesis['id'], data), synthesis)
+            projection = synthesis_projections.get(synthesis['id'], data)
+            key = id(projection)
+            if key not in synthesis_indexes:
+                synthesis_indexes[key] = synthesis_index(projection)
+            validate_synthesis_v2(projection, synthesis, index=synthesis_indexes[key])
             continue
         ids = [e['passage_id'] for e in data['comparison_synthesis_evidence'] if e['synthesis_id'] == synthesis['id']]
         owners = {documents[versions[passages[p]['version_id']]['document_id']]['party_id'] for p in ids}
         if len(owners) < 2: raise ValueError('Konu özeti çok partili kanıt gerektirir')
-        valid_ids = {e['passage_id'] for row in rows.values() if (row['topic_id'],row['taxonomy_version']) == (synthesis['topic_id'],synthesis['taxonomy_version']) for f in data['comparison_field'] if f['row_id'] == row['id'] for e in evidence if e['finding_id'] in (f['summary_finding_id'],f['quote_finding_id'])}
+        valid_ids = {e['passage_id'] for row in rows.values()
+                     if (row['topic_id'],row['taxonomy_version']) == (synthesis['topic_id'],synthesis['taxonomy_version'])
+                     for field in fields_by_row[row['id']]
+                     for fid in (field['summary_finding_id'],field['quote_finding_id'])
+                     for e in evidence_by_finding[fid]}
         if not set(ids) <= valid_ids: raise ValueError('Konu özeti kanıtı konu alanına bağlanmalı')
     return True
 
 
 def validate_comparison_descent(base, candidate):
     """Keep previously published comparison evidence across refreshes."""
+    def retains(name, rows):
+        current = {frozenset(row.items()) for row in candidate.get(name, [])}
+        return all(frozenset(row.items()) in current for row in rows)
+
     old_contracts = base.get('comparison_contract', [])
     if any(row not in candidate.get('comparison_completion', []) for row in base.get('comparison_completion', [])):
         raise ValueError('Önceki kaynak kapanışı kaldırılamaz veya değiştirilemez')
@@ -2158,12 +2194,12 @@ def validate_comparison_descent(base, candidate):
                 raise ValueError('Satır soyu başlangıcı önceki sözlük tabanıyla uyuşmuyor')
     for name in COMPARISON_TABLES:
         if name in ('comparison_contract','comparison_row'): continue
-        if any(row not in candidate.get(name, []) for row in base.get(name, [])):
+        if not retains(name, base.get(name, [])):
             raise ValueError('Önceki karşılaştırma kaydı değiştirilemez: ' + name)
     if any(row not in candidate.get('comparison_source_inventory', []) for row in base.get('comparison_source_inventory', [])):
         raise ValueError('Önceki kaynak envanteri kaydı değiştirilemez')
     for name in LINEAGE_TABLES:
-        if any(row not in candidate.get(name, []) for row in base.get(name, [])):
+        if not retains(name, base.get(name, [])):
             raise ValueError('Önceki satır soyu kaydı değiştirilemez: ' + name)
     new_rows = {r['id']: r for r in candidate['comparison_row']}
     for row in base.get('comparison_row', []):
@@ -2177,7 +2213,7 @@ def validate_comparison_descent(base, candidate):
     pids.update(e['passage_id'] for e in base.get('comparison_synthesis_evidence', []))
     pids.update(c[k] for c in base.get('comparison_change', []) for k in ('before_passage_id','after_passage_id'))
     for name, old_rows in (('finding',[f for f in base['finding'] if f['id'] in fids]), ('finding_evidence',old_evidence), ('passage',[p for p in base['passage'] if p['id'] in pids])):
-        if any(row not in candidate.get(name, []) for row in old_rows): raise ValueError('Önceki karşılaştırma kanıtı değiştirilemez: ' + name)
+        if not retains(name, old_rows): raise ValueError('Önceki karşılaştırma kanıtı değiştirilemez: ' + name)
     return True
 
 
@@ -2746,6 +2782,8 @@ def export_db(path, release_id, strict_identity=False, *, storage_root=None):
         if has_v2 and (v2_present != set(COMPLETION_V2_TABLES) or not db.execute('SELECT 1 FROM comparison_completion_revision LIMIT 1').fetchone()):
             raise ValueError('Kaynak kapanışı sürüm 2 şeması veya revizyonu eksik')
         names = [n for n in TABLES if n in existing] if 'scope_party' in existing else list(LEGACY_TABLES)
+        if bulgu_revizyon.TABLE in existing and db.execute('SELECT 1 FROM finding_revision LIMIT 1').fetchone():
+            names.append(bulgu_revizyon.TABLE)
         present = existing.intersection(COMPARISON_TABLES)
         if present and present != set(COMPARISON_TABLES): raise ValueError('Eksik karşılaştırma şeması')
         has_comparisons = bool(present and db.execute('SELECT 1 FROM comparison_contract').fetchone())
@@ -2814,7 +2852,10 @@ def export_db(path, release_id, strict_identity=False, *, storage_root=None):
                 if actual == 'outside' or actual != event['scope_status']: raise ValueError('Olay kapsamı geçersiz')
             for period in result['accounting_period']:
                 check_accounting_period(db, period)
-        if any(not any(e['finding_id'] == f['id'] for e in result['finding_evidence']) for f in result['finding']):
+        evidence_by_finding = defaultdict(list)
+        for link in result['finding_evidence']:
+            evidence_by_finding[link['finding_id']].append(link)
+        if any(f['id'] not in evidence_by_finding for f in result['finding']):
             raise ValueError('Kanıtsız bulgu')
         if any(not any(e['comparison_id'] == c['id'] for e in result['comparison_evidence']) for c in result['comparison']):
             raise ValueError('Kanıtsız karşılaştırma')
@@ -2858,12 +2899,14 @@ def export_db(path, release_id, strict_identity=False, *, storage_root=None):
                 if p['exact'] in rendered_decisions[v['id']]:
                     continue
             raise ValueError('Pasaj özgün belgede bulunamadı: ' + p['id'])
+        passages_by_id = {p['id']: p for p in result['passage']}
         for f in result['finding']:
-            if f['provenance'] == 'quote' and not any(f['text'] == p['exact'] for e in result['finding_evidence'] if e['finding_id'] == f['id'] for p in result['passage'] if p['id'] == e['passage_id']):
+            cited = [passages_by_id[e['passage_id']] for e in evidence_by_finding[f['id']]]
+            if f['provenance'] == 'quote' and not any(f['text'] == p['exact'] for p in cited):
                 raise ValueError('Alıntı kanıt pasajıyla eşleşmiyor')
             if 'document_authority' in existing:
-                for e in (e for e in result['finding_evidence'] if e['finding_id'] == f['id']):
-                    validate_evidence(db, f, next(p for p in result['passage'] if p['id'] == e['passage_id']), validated_policy=validated_policy)
+                for passage in cited:
+                    validate_evidence(db, f, passage, validated_policy=validated_policy)
         if 'topic' in existing:
             for authority in result['document_authority']: check_document_authority(db, authority)
             for t in result['topic']:
@@ -2904,6 +2947,7 @@ def export_db(path, release_id, strict_identity=False, *, storage_root=None):
         if has_comparisons:
             validate_comparisons(result)
             validate_changed_topic_reviews(result)
+        bulgu_revizyon.validate_history(result)
         if has_practices:
             for party_id in {r['party_id'] for name in ('practice_relation', 'practice_contribution') for r in result[name]}:
                 foundation_for_party(db, party_id)
@@ -2957,6 +3001,50 @@ def render_comparison_snapshot(data, renderer):
     return renderer(comparison_render_data(data))
 
 
+def renderer_for_version(version):
+    renderer = {
+        None: render_legacy_report, 2: render_v2_report, 3: render_v3_report,
+        4: render_v4_report, 5: render_v5_report, 6: render_v6_report, 7: render_v7_report, 8: render_v8_report,
+        9: render_v9_report, 10: render_v10_report, 11: render_v11_report, 12: render_v12_report, 13: render_v13_report, 14: render_v14_report, 15: render_v15_report, 16: render_v16_report, 17: render_v17_report, 18: render_v18_report, 19: render_v19_report, 20: render_v20_report, 21: render_v21_report, 22: render_v22_report, 23: render_v23_report, 24: render_v24_report, 25: render_v25_report, 26: render_v26_report, 27: render_v27_report, 28: render_v28_report, 29: render_v29_report, 30: render_v30_report, 31: render_v31_report, 32: render_v32_report, RENDERER_VERSION: render_report,
+    }.get(version)
+    if renderer is None: raise ValueError('Bilinmeyen rapor sürümü')
+    return renderer
+
+
+def rebuild_report(release, *, storage_root=None):
+    """Independently reproduce the bound report from a portable release."""
+    root = DATA if storage_root is None else Path(storage_root)
+    if release == 'current':
+        release = json.loads((root / 'current.json').read_bytes())['release_id']
+    if not isinstance(release, str) or not re.fullmatch(r'[a-f0-9]{32}', release):
+        raise ValueError('Geçersiz sürüm')
+    folder = safe_path(root / 'releases', release)
+    manifest = json.loads((folder / 'manifest.json').read_bytes())
+    expected = manifest['files']
+    if manifest['release_id'] != release or set(expected) != {'records.sqlite3','records.json','index.html'}:
+        raise ValueError('Geçersiz manifest')
+    for name in ('records.sqlite3', 'records.json'):
+        if sha(safe_path(folder, name)) != expected[name]:
+            raise ValueError('Manifest özeti eşleşmiyor')
+    data = export_db(folder / 'records.sqlite3', release, storage_root=root)
+    if data != json.loads((folder / 'records.json').read_bytes()):
+        raise ValueError('JSON kapalı snapshot ile eşleşmiyor')
+    renderer = renderer_for_version(manifest.get('renderer_version'))
+    report = render_comparison_snapshot(data, renderer).encode('utf-8')
+    if hashlib.sha256(report).hexdigest() != expected['index.html']:
+        raise ValueError('Yeniden üretilen HTML manifestle eşleşmiyor')
+    output = folder / 'rebuilt-index.html'
+    with tempfile.TemporaryDirectory(dir=folder, prefix='.rebuild-') as scratch:
+        ready = Path(scratch) / output.name
+        ready.write_bytes(report)
+        try:
+            os.link(ready, output)
+        except FileExistsError:
+            if sha(output) != expected['index.html']:
+                raise ValueError('Yeniden üretim yolu farklı içerik barındırıyor')
+    return output
+
+
 def audit_release(release='current', _seen=None, *, storage_root=None):
     storage_root = DATA if storage_root is None else Path(storage_root)
     release = current() if release == 'current' else release
@@ -2996,6 +3084,11 @@ def audit_release(release='current', _seen=None, *, storage_root=None):
     elif manifest.get('source_policy_version') and base_id:
         audit_release(base_id, _seen)
     exported = export_db(folder / 'records.sqlite3', release, storage_root=storage_root)
+    revisions = exported.get(bulgu_revizyon.TABLE)
+    if revisions and (manifest.get('renderer_version', 0) < 33 or hashlib.sha256(canonical_json(revisions).encode()).hexdigest() != manifest.get('finding_revision_sha256')):
+        raise ValueError('Düzeltme geçmişi manifesti uyuşmuyor')
+    if not revisions and 'finding_revision_sha256' in manifest:
+        raise ValueError('Düzeltme geçmişi kayıp')
     if storage_root.resolve() != DATA.resolve():
         if manifest.get('preview') is not True or not isinstance(manifest.get('asset_files'), dict):
             raise ValueError('İzole önizleme kaynak manifesti eksik')
@@ -3037,6 +3130,7 @@ def audit_release(release='current', _seen=None, *, storage_root=None):
                 validate_policy_descent(base_data, exported)
                 validate_comparison_descent(base_data, exported)
                 validate_practice_descent(base_data, exported)
+                bulgu_revizyon.validate_descent(base_data, exported)
                 del base_data
     if exported['schema_version'] >= 4 and any(exported.get(name) for name in DOSSIER_TABLES) and not manifest.get('phase2_delivery'):
         raise ValueError('Dosya kayıtları için Faz 2 teslim manifesti gerekli')
@@ -3044,7 +3138,7 @@ def audit_release(release='current', _seen=None, *, storage_root=None):
         schema_version = exported['schema_version']
         expected = (schema_version, 2) if schema_version in (5, 6, 7) else (4, 1)
         valid_renderers = {
-            5: range(11, 16),
+            5: range(33, RENDERER_VERSION + 1) if revisions else range(11, 16),
             6: range(16, RENDERER_VERSION + 1),
             7: range(25, RENDERER_VERSION + 1),
         }.get(schema_version, range(9, 11))
@@ -3059,6 +3153,7 @@ def audit_release(release='current', _seen=None, *, storage_root=None):
         validate_policy_descent(base_data,exported)
         validate_comparison_descent(base_data,exported)
         validate_practice_descent(base_data,exported)
+        bulgu_revizyon.validate_descent(base_data, exported)
         validate_delivery_prefix(base_manifest, manifest)
         for party in manifest['phase2_delivery']['completed_prefix']:
             validate_dossier(exported, party, 'complete')
@@ -3070,12 +3165,7 @@ def audit_release(release='current', _seen=None, *, storage_root=None):
         del base_data
     if json.loads((folder / 'records.json').read_text(encoding='utf-8')) != exported:
         raise ValueError('JSON kapalı snapshot ile eşleşmiyor')
-    renderer = {
-        None: render_legacy_report, 2: render_v2_report, 3: render_v3_report,
-        4: render_v4_report, 5: render_v5_report, 6: render_v6_report, 7: render_v7_report, 8: render_v8_report,
-        9: render_v9_report, 10: render_v10_report, 11: render_v11_report, 12: render_v12_report, 13: render_v13_report, 14: render_v14_report, 15: render_v15_report, 16: render_v16_report, 17: render_v17_report, 18: render_v18_report, 19: render_v19_report, 20: render_v20_report, 21: render_v21_report, 22: render_v22_report, 23: render_v23_report, 24: render_v24_report, 25: render_v25_report, 26: render_v26_report, 27: render_v27_report, 28: render_v28_report, 29: render_v29_report, 30: render_v30_report, 31: render_v31_report, RENDERER_VERSION: render_report,
-    }.get(manifest.get('renderer_version'))
-    if renderer is None: raise ValueError('Bilinmeyen rapor sürümü')
+    renderer = renderer_for_version(manifest.get('renderer_version'))
     if (folder / 'index.html').read_bytes() != render_comparison_snapshot(exported, renderer).encode('utf-8'):
         raise ValueError('HTML kapalı snapshot ile eşleşmiyor')
     return release
@@ -3116,10 +3206,12 @@ def _validate_phase_one_data(path, data, *, storage_root=None):
         a = attempts.get(m['attempt_id'])
         if not a or any(a[k] != m[k] for k in ('party_id','heading','topic_id')) or allowed.get(m['status']) != (a['type'],a['result']) or not m['reason']:
             raise ValueError('Eksik kaydı girişimiyle uyuşmuyor')
+    reviewed = {r['subject_id'] for r in data.get('review', [])
+                if r['kind']=='finding' and r['reviewer_kind']=='agent' and r['result']=='reviewed' and r['reason'] and r['reviewed_at']}
     for f in data['finding']:
         if f['provenance'] not in ('quote','summary') or f['epistemic_type'] not in ('registry','fact','claim','comment'):
             raise ValueError('Bulgu kökeni veya bilgi türü geçersiz')
-        if not any(r['kind']=='finding' and r['subject_id']==f['id'] and r['reviewer_kind']=='agent' and r['result']=='reviewed' and r['reason'] and r['reviewed_at'] for r in data.get('review', [])):
+        if f['id'] not in reviewed:
             raise ValueError('Bulgu için kaynak incelemesi eksik: ' + f['id'])
     return data
 
@@ -3264,12 +3356,16 @@ def validate_phase_three_workspace(folder, stage):
         if stage == 'complete' and topic['taxonomy_version'] == data['comparison_contract'][0]['taxonomy_version'] and any(r['state'] == 'not_researched' for r in rows): raise ValueError('Tam aşamada incelenmemiş kayıt var')
         if active and stage == 'tracer' and sum(r['state'] == 'evidence' for r in rows) < 2: raise ValueError('Tracer iki kaynaklı yanıt gerektirir')
     report = (folder / 'index.html').read_text(encoding='utf-8')
+    ids = set(re.findall(r'id="([^"]*)"', report))
+    hrefs = set(re.findall(r'href="([^"]*)"', report))
     for row in visible['comparison_row']:
         if data['comparison_contract'][0]['taxonomy_version'] >= 3 and row['taxonomy_version'] != data['comparison_contract'][0]['taxonomy_version']:
             continue
         rid = html.escape(row['id'], quote=True)
         encoded = urllib.parse.quote(row['id'], safe='')
-        if f'id="comparison-{rid}"' not in report or f'id="dossier-comparison-{rid}"' not in report or not any(f'href="#comparison-{part}"' in report for part in (rid, encoded)) or not any(f'href="#dossier-comparison-{part}"' in report for part in (rid, encoded)):
+        if (f'comparison-{rid}' not in ids or f'dossier-comparison-{rid}' not in ids or
+                not any(f'#comparison-{part}' in hrefs for part in (rid, encoded)) or
+                not any(f'#dossier-comparison-{part}' in hrefs for part in (rid, encoded))):
             raise ValueError('İki görünüm arasındaki bağlantı eksik')
     return True
 
@@ -3289,11 +3385,13 @@ def validate_phase_one(release='current'):
 
 def validate_phase_one_html(data, report):
     data = comparison_render_data(data)
+    findings = set(re.findall(r'data-finding-id="([^"]*)"', report))
+    matches = set(re.findall(r'data-match-id="([^"]*)"', report))
     for f in data['finding']:
-        if 'data-finding-id="' + html.escape(f['id'], quote=True) + '"' not in report:
+        if html.escape(f['id'], quote=True) not in findings:
             raise ValueError('Bulgu HTML içinde eksik')
     for m in data['match']:
-        if m['eligibility'] == 'eligible' and 'data-match-id="' + html.escape(m['id'], quote=True) + '"' not in report:
+        if m['eligibility'] == 'eligible' and html.escape(m['id'], quote=True) not in matches:
             raise ValueError('Uygun eşleşme HTML içinde eksik')
 
 
@@ -3325,6 +3423,8 @@ def build_release_manifest(staging, payload, release, renderer_version, base_rel
         manifest.update(completion_manifest_fields(payload))
     if payload['schema_version'] == 7:
         manifest.update(practice_manifest_fields(payload))
+    if revisions := payload.get(bulgu_revizyon.TABLE):
+        manifest['finding_revision_sha256'] = hashlib.sha256(canonical_json(revisions).encode()).hexdigest()
     if refresh: manifest['phase2_refresh'] = True
     return manifest
 
@@ -3358,8 +3458,9 @@ def publish_release(work, fail_at=None, party=None, stage='complete', refresh=Fa
         payload = export_db(staging / 'records.sqlite3', release, strict_identity=True)
         (staging / 'records.json').write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + '\n', encoding='utf-8')
         if fail_at == 'json': raise RuntimeError('Enjekte edilen JSON hatası')
-        renderer = render_v15_report if payload['schema_version'] == 5 else render_report
-        renderer_version = 15 if payload['schema_version'] == 5 else RENDERER_VERSION
+        use_legacy_renderer = payload['schema_version'] == 5 and not payload.get(bulgu_revizyon.TABLE)
+        renderer = render_v15_report if use_legacy_renderer else render_report
+        renderer_version = 15 if use_legacy_renderer else RENDERER_VERSION
         (staging / 'index.html').write_text(render_comparison_snapshot(payload, renderer), encoding='utf-8')
         if fail_at == 'html': raise RuntimeError('Enjekte edilen HTML hatası')
         # Once the base is phase-capable, deleting its method cannot bypass
@@ -3370,6 +3471,7 @@ def publish_release(work, fail_at=None, party=None, stage='complete', refresh=Fa
             validate_policy_descent(base_data, payload)
             validate_comparison_descent(base_data, payload)
             validate_practice_descent(base_data, payload)
+            bulgu_revizyon.validate_descent(base_data, payload)
             base = connect_readonly(DATA / 'releases' / metadata['base'] / 'records.sqlite3')
             try:
                 has_method = base.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='method'").fetchone()
@@ -3418,7 +3520,13 @@ def main():
     w = sub.add_parser('workspace'); w.add_argument('--scratch')
     r = sub.add_parser('record'); r.add_argument('--workspace', required=True); r.add_argument('--kind', required=True); r.add_argument('--input', default='-')
     rc = sub.add_parser('resolve-candidate'); rc.add_argument('--workspace', required=True); rc.add_argument('--candidate', required=True); rc.add_argument('--match', required=True); rc.add_argument('--input', default='-')
+    rv = sub.add_parser('revise-finding')
+    rv.add_argument('--workspace', required=True)
+    rv.add_argument('--input', type=Path, required=True)
     ch = sub.add_parser('chain'); ch.add_argument('--workspace', required=True); ch.add_argument('--party', required=True); ch.add_argument('--topic', required=True)
+    rebuild = sub.add_parser('rebuild-report')
+    rebuild.add_argument('--release', default='current')
+    rebuild.add_argument('--data', type=Path)
     pub = sub.add_parser('publish'); pub.add_argument('--workspace', required=True); group=pub.add_mutually_exclusive_group(); group.add_argument('--party'); group.add_argument('--refresh', action='store_true'); pub.add_argument('--stage', choices=('tracer','complete'), default='complete')
     f = sub.add_parser('freeze'); f.add_argument('--workspace', required=True); f.add_argument('--tbmm-version', required=True); f.add_argument('--method-version', type=int, default=1)
     a = sub.add_parser('audit'); a.add_argument('--release', default='current'); a.add_argument('--check', choices=('matches', 'finance')); a.add_argument('--phase', choices=('1','2','3','4')); a.add_argument('--party'); a.add_argument('--stage', choices=('tracer','partial','complete'), default='complete')
@@ -3447,12 +3555,16 @@ def main():
     elif args.command == 'resolve-candidate':
         import sys
         resolve_candidate(args.workspace, args.candidate, args.match, json.load(sys.stdin) if args.input == '-' else json.loads(Path(args.input).read_text(encoding='utf-8')))
+    elif args.command == 'revise-finding':
+        print(bulgu_revizyon.revise(args.workspace, json.loads(args.input.read_bytes())))
     elif args.command == 'chain':
         assert_lock(args.workspace)
         db = connect(Path(args.workspace) / 'records.sqlite3')
         try:
             print(json.dumps([dict(x) for x in db.execute('SELECT * FROM lead WHERE party_id=? AND topic_id=? ORDER BY rowid', (args.party,args.topic))], ensure_ascii=False, indent=2))
         finally: db.close()
+    elif args.command == 'rebuild-report':
+        print(rebuild_report(args.release, storage_root=args.data))
     elif args.command == 'publish': print(publish_release(args.workspace, party=args.party, stage=args.stage, refresh=args.refresh))
     elif args.command == 'practice-inventory':
         from uygulamalar import build_practice_inventory

@@ -1,6 +1,26 @@
 # Kaynaklı siyasi parti arşivi
 
-[Güncel HTML raporunu tarayıcıda aç](https://mertgkduman.github.io/proje/)
+[Güncel HTML raporunu tarayıcıda aç](https://mertgkduman.github.io/proje/arastirma/)
+
+## Bulgu düzeltmesi ve yeniden üretim
+
+Yeni belge ve sürümleri etkin çalışma alanına mevcut `capture` ve `record` komutlarıyla ekleyin. Belge kaydını, özgün içeriği, sürümü, atfı, pasajı ve ilgili bulgu bağlantılarını sırayla kaydedin. Bağımsız dosya bulgusunu düzeltmek için tarih, gerekçe, yeni metin ve pasaj kimliklerini içeren JSON dosyasını kullanın. Aynı düzeltme girdisini yeniden çalıştırmak tek kaydı korur.
+
+```sh
+python3 src/arsiv.py revise-finding --workspace CALISMA_DIZINI --input DUZELTME.json
+python3 src/arsiv.py publish --workspace CALISMA_DIZINI --refresh
+```
+
+Karşılaştırma alanlarına, kimlik kartına veya yapılandırılmış uygulama kayıtlarına bağlı bulgular için ilgili mevcut revizyon akışını kullanın.
+
+GitHub Release paketlerinden çıkarılmış bir sürümün HTML'sini SQLite ve kaynak kopyalarından yeniden üretin. Komut veritabanını ve JSON'u karşılaştırır, HTML'nin SHA-256 özetini doğrular ve aynı dizine `rebuilt-index.html` yazar.
+
+```sh
+python3 src/arsiv.py rebuild-report --data ARSIV_DIZINI --release SURUM_KIMLIGI
+```
+
+[Arşiv kataloğu](https://mertgkduman.github.io/proje/arsiv/)
+
 
 16 Kasım 2026 güncellemesi: Faz 3 kullanıcı kabulü 6/6 tamamlandı. Güncel `9003e475ee5d49b29a1310c0bfe2007d` sürümü dokuz parti dosyası ve tüzük/program karşılaştırmalarını yayımlar. [3. Faz Doğrulama sekmesi](https://mertgkduman.github.io/proje/releases/9003e475ee5d49b29a1310c0bfe2007d/index.html#phase-03-verification), altı kontrol başlığını 13 gerçek örnek, alıntı/özet ve karşılaştırma–parti dosyası–kaynak bağlantılarıyla gösterir. Kullanıcı kabulü ile ajan tarafından hazırlanan sunum metinlerinin kökeni ayrı kaydedilir. Önceki sürümler ve kaynak baytları korunur; yeni sürüm standart yayın API’sinin normal, Faz 1, Faz 2 ve tam Faz 3 denetimlerinden geçti. [GitHub Pages dağıtımı](https://github.com/mertgkduman/proje/actions/runs/43974051475) başarılıdır.
 

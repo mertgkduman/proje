@@ -8,7 +8,7 @@ from dosyalar import SOURCE_TYPE_LABELS
 from kaynaklar import attribution_text
 
 
-RENDERER_VERSION = 32
+RENDERER_VERSION = 33
 STYLE = Path(__file__).with_name('rapor_v25.css').read_text(encoding='utf-8')
 HEADINGS = (
     ('kurulus', 'Kuruluş'),
@@ -161,6 +161,10 @@ def render_foundation_timeline(pid, events, event_dates, findings, notes, citati
 
 
 def render_report(data):
+    return _render_report(data, standalone_statements=True, correction_history=True)
+
+
+def render_v32_report(data):
     return _render_report(data, standalone_statements=True)
 
 
@@ -168,7 +172,7 @@ def render_v31_report(data):
     return _render_report(data, standalone_statements=False)
 
 
-def _render_report(data, *, standalone_statements):
+def _render_report(data, *, standalone_statements, correction_history=False):
     parties = {p['id']: p for p in data['party']}
     comparison_domains = {(t['topic_id'], t['taxonomy_version']): t['domain'] for t in data.get('comparison_topic', [])}
     versions = {v['id']: v for v in data['document_version']}
@@ -181,6 +185,9 @@ def _render_report(data, *, standalone_statements):
         'pilot-program': 'Parti programı', 'pilot-tuzuk': 'Parti tüzüğü',
     })
     findings = {f['id']: f for f in data['finding']}
+    revisions = data.get('finding_revision', []) if correction_history else []
+    revisions_by_replacement = {row['replacement_finding_id']: row for row in revisions}
+    superseded_findings = {row['previous_finding_id'] for row in revisions}
     findings_by_pair = defaultdict(list)
     for finding in findings.values():
         findings_by_pair[finding['pair_id']].append(finding)
@@ -328,7 +335,7 @@ def _render_report(data, *, standalone_statements):
                           f'<p>{esc(reason)}</p><span class="metadata">Araştırma kaydı {links}</span></li>')
         pieces.append('</ul>')
 
-    def add_findings(rows):
+    def add_findings(rows, *, show_history=True):
         pieces.append('<div class="findings">')
         previous = None
         labels = {'registry': 'Sicil kaydı', 'fact': 'Olgu', 'claim': 'Beyan', 'comment': 'Yorum'}
@@ -345,6 +352,17 @@ def _render_report(data, *, standalone_statements):
                           f'data-provenance="{esc(f["provenance"])}" data-epistemic-type="{esc(f["epistemic_type"])}">'
                           f'{label}{value} {links}</p>')
             previous = (kind, passage_ids)
+            if show_history and f['id'] in revisions_by_replacement:
+                pieces.append('<details class="record"><summary>Düzeltme geçmişi</summary>')
+                revision = revisions_by_replacement.get(f['id'])
+                while revision:
+                    previous_id = revision['previous_finding_id']
+                    anchor = 'finding-' + previous_id
+                    pieces.append(f'<p>{time_tag(revision["changed_at"])} · {esc(revision["reason"])} '
+                                  f'<a href="#{fragment(anchor)}">Önceki bulgu</a></p>')
+                    add_findings([findings[previous_id]], show_history=False)
+                    revision = revisions_by_replacement.get(previous_id)
+                pieces.append('</details>')
         pieces.append('</div>')
 
     def add_comparison_row(row, dossier=False):
@@ -789,7 +807,7 @@ def _render_report(data, *, standalone_statements):
             pieces.append(f'<nav class="section-links" aria-label="Dosya başlıkları">{anchors}{sources_anchor}</nav>'
                           '<div class="reading-grid">')
             for key, heading in HEADINGS:
-                rows = [f for f in party_findings if f['heading'] == heading]
+                rows = [f for f in party_findings if f['heading'] == heading and f['id'] not in superseded_findings]
                 previous_rows=[f for f in rows if f['id'] in legacy_findings]
                 primary_rows=[f for f in rows if f['id'] not in legacy_findings]
                 if key == 'soylem-uygulama' and data.get('practice_relation'):
