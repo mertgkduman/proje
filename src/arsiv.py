@@ -3011,9 +3011,9 @@ def renderer_for_version(version):
     return renderer
 
 
-def rebuild_report(release, *, storage_root=None):
+def rebuild_report(release):
     """Independently reproduce the bound report from a portable release."""
-    root = DATA if storage_root is None else Path(storage_root)
+    root = DATA
     if release == 'current':
         release = json.loads((root / 'current.json').read_bytes())['release_id']
     if not isinstance(release, str) or not re.fullmatch(r'[a-f0-9]{32}', release):
@@ -3514,6 +3514,7 @@ def publish_release(work, fail_at=None, party=None, stage='complete', refresh=Fa
 
 
 def main():
+    global DATA
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest='command', required=True)
     c = sub.add_parser('capture'); c.add_argument('--url', required=True); c.add_argument('--kind', choices=['html', 'pdf'], required=True); c.add_argument('--out')
@@ -3564,7 +3565,9 @@ def main():
             print(json.dumps([dict(x) for x in db.execute('SELECT * FROM lead WHERE party_id=? AND topic_id=? ORDER BY rowid', (args.party,args.topic))], ensure_ascii=False, indent=2))
         finally: db.close()
     elif args.command == 'rebuild-report':
-        print(rebuild_report(args.release, storage_root=args.data))
+        if args.data is not None:
+            DATA = args.data.resolve()
+        print(rebuild_report(args.release))
     elif args.command == 'publish': print(publish_release(args.workspace, party=args.party, stage=args.stage, refresh=args.refresh))
     elif args.command == 'practice-inventory':
         from uygulamalar import build_practice_inventory
