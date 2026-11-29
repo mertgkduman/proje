@@ -92,3 +92,12 @@ class FindingRevision(unittest.TestCase):
         bulgu_revizyon.revise(self.work,self.request())
         with self.assertRaises(ValueError):
             bulgu_revizyon.revise(self.work,self.request(replacement_finding_id='fork'))
+
+    def test_shortened_quote_requires_its_own_exact_passage(self):
+        with closing(arsiv.connect(self.work/'records.sqlite3')) as db, db:
+            db.execute("UPDATE finding SET provenance='quote', text=? WHERE id='original-summary'",
+                       ('Arşiv belgesi v1.',))
+        with self.assertRaisesRegex(ValueError,'tam pasajı gerekli'):
+            bulgu_revizyon.revise(self.work,self.request(text='Arşiv belgesi'))
+        self.assertEqual(bulgu_revizyon.revise(self.work,self.request(text='Arşiv belgesi v2.')),
+                         'corrected-summary')

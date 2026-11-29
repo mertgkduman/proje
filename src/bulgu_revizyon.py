@@ -3,6 +3,8 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
+from dosyalar import HEADINGS
+
 TABLE = 'finding_revision'
 SCHEMA = '''previous_finding_id TEXT PRIMARY KEY NOT NULL REFERENCES finding(id),
     replacement_finding_id TEXT UNIQUE NOT NULL REFERENCES finding(id),
@@ -47,7 +49,7 @@ def validate_history(data):
         old, new = findings[before], findings[after]
         keys = ('party_id','heading','pair_id','provenance','epistemic_type')
         if (any(old[key] != new[key] for key in keys) or old['text'] == new['text'] or
-                old['pair_id'] in structured_pairs or old['epistemic_type'] == 'registry'):
+                old['pair_id'] in structured_pairs or old['epistemic_type'] == 'registry' or old['heading'] not in HEADINGS):
             raise ValueError('Düzeltme aynı bağımsız bulguyu ve metin kökenini izlemeli')
         outgoing[before] = incoming[after] = timestamp
     if any(outgoing[key] <= incoming[key] for key in outgoing.keys() & incoming.keys()):
@@ -107,12 +109,16 @@ def revise(work, request):
             raise ValueError('Bulgunun yayıma hazırlanmış bir düzeltmesi var')
         columns = ('id','party_id','heading','pair_id','text','provenance','epistemic_type')
         db.execute('INSERT INTO finding VALUES (?,?,?,?,?,?,?)', [new[key] for key in columns])
+        exact_quote = False
         for pid in passages:
             row = db.execute('SELECT * FROM passage WHERE id=?', (pid,)).fetchone()
             if row is None:
                 raise ValueError('Düzeltme pasajı bulunamadı')
             arsiv.validate_evidence(db, new, dict(row))
+            exact_quote |= row['exact'] == new['text']
             db.execute('INSERT INTO finding_evidence VALUES (?,?,?)', (new['id'], pid, 'support'))
+        if new['provenance'] == 'quote' and not exact_quote:
+            raise ValueError('Düzeltilen alıntının kendi tam pasajı gerekli')
         db.execute('INSERT INTO review VALUES (?,?,?,?,?,?,?)',
                    (new['id']+'-review', 'finding', new['id'], 'agent', link['changed_at'], 'reviewed', link['reason']))
         db.execute(f'INSERT INTO {TABLE} VALUES (?,?,?,?)', tuple(link.values()))
