@@ -15,6 +15,8 @@ Karşılaştırma alanlarına, kimlik kartına veya yapılandırılmış uygulam
 
 GitHub Release paketlerinden çıkarılmış bir sürümün HTML'sini SQLite ve kaynak kopyalarından yeniden üretin. Komut veritabanını ve JSON'u karşılaştırır, HTML'nin SHA-256 özetini doğrular ve aynı dizine `rebuilt-index.html` yazar.
 
+v1.0 sürümü için Faz 4 temel arşivini çıkarın ve 123 KiB boyutundaki v1.0 paketini bu tabana uygulayın. Geri yükleme adımları ve SHA-256 dosyası GitHub sürümünde yer alır. [Faz 4 temel arşivi](https://github.com/mertgkduman/proje/releases/tag/data-archive-20261127-phase04) · [v1.0 veri paketi](https://github.com/mertgkduman/proje/releases/tag/data-archive-20261129-v1.0)
+
 ```sh
 python3 src/arsiv.py rebuild-report --data ARSIV_DIZINI --release SURUM_KIMLIGI
 ```

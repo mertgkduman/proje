@@ -17,3 +17,5 @@ release_id: 5bd44f3a4c484b3ca8cf63d0d47b19eb
 | VER-03 | Faz 5 tabanıyla karşılaştırmada yalnız bir bulgu, dört kanıt bağı, bir inceleme ve bir revizyon eklendi. Faz 4 tabanından v1.0 arşivi geri yüklendi ve HTML SQLite’tan birebir üretildi. |
 
 15 hedefli test, SQLite bütünlüğü, dış anahtarlar ve üç çıktı özeti doğrulandı. [Makine okunur makbuz](06-01-checks/final-release.json)
+
+Standart `publish --refresh` komutu yalıtılmış çalışma kopyasında yayımdan önce 56 önceki sürümü ve v1.0 çıktısını denetledi. Komut başarıyla sonlandı, güncel sürüm işaretçisi v1.0’a geçti ve yazma kilidi kaldırıldı. Geri yüklenen HTML’de aynı klavye ve PDF kontrolleri yerel sunucudan tekrarlandı.

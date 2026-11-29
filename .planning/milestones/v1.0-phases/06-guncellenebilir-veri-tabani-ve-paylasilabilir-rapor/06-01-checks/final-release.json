@@ -55,7 +55,12 @@
   },
   "offline_rebuild": {
     "sha256": "5bf5e59e56ca7ae4bff694cdbfee185053fbe3e8d145c0692dc5749782ddbcdb",
-    "sqlite_json_match": true
+    "sqlite_json_match": true,
+    "browser_widths": [
+      360,
+      1365
+    ],
+    "original_pdf_bytes": 215245
   },
   "tests": {
     "targeted_passed": 15,
@@ -63,5 +68,14 @@
       360,
       1365
     ]
+  },
+  "native_publish": {
+    "command": "publish --workspace CALISMA_DIZINI --refresh",
+    "exit_code": 0,
+    "active_release": "5bd44f3a4c484b3ca8cf63d0d47b19eb",
+    "previous_releases_audited": 56,
+    "output_hashes_verified": true,
+    "sqlite_foreign_key_check": "ok",
+    "write_lock_released": true
   }
 }
