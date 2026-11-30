@@ -178,6 +178,7 @@ Kararların tamamı PROJECT.md Key Decisions tablosundadır.
 | 261116-mgh | Faz 3 UAT 6/6, örnekli doğrulama sekmesi ve GitHub Pages yayını | 2026-11-16 | 5af8f43 | [261116-mgh-faz-3-do-rulama-sekmesi-ve-github-pages-](./quick/261116-mgh-faz-3-do-rulama-sekmesi-ve-github-pages-/) |
 | 261126-ql8 | Proje önizlemelerinin kalıcı arşivi ve grup kotasının açılması | 2026-11-26 | f4956a7d | [261126-ql8-archive-verified-project-previews-and-re](./quick/261126-ql8-archive-verified-project-previews-and-re/) |
 | 261127-nad | GitHub Release arşivi ve grup diski temizliği | 2026-11-27 | 536a9bf6 | [261127-nad-github-release-ar-ivi-ve-eski-nizlemeler](./quick/261127-nad-github-release-ar-ivi-ve-eski-nizlemeler/) |
+| 261130-2ny | Parti kartları ve 305 konuda karşılaştırma | 2026-11-30 | 8a8a72e9 | [Okur arayüzü](./quick/261130-2ny-parti-kartlar-ve-konuya-g-re-kar-la-t-rm/) |
 
 ### Roadmap Evolution
 
