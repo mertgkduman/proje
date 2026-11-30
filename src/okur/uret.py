@@ -64,7 +64,19 @@ def search(label, placeholder):
     return f'<label class="search js" hidden>{label}<input type="search" id="ara" placeholder="{e(placeholder)}" autocomplete="off"></label>'
 
 
-def party_card(party, fields, report):
+def card_highlights(db, parties):
+    highlights = json.loads((ASSETS / "kart-ozetleri.json").read_text())
+    for party in parties:
+        for item in highlights.get(party["id"], []):
+            owner = db.execute("""SELECT d.party_id FROM passage p
+                JOIN document_version v ON v.id=p.version_id
+                JOIN document d ON d.id=v.document_id WHERE p.id=?""", (item["passage"],)).fetchone()
+            if owner is None or owner["party_id"] != party["id"]:
+                raise ValueError(f'Kartın kaynak pasajı partiyle eşleşmiyor: {item["passage"]}')
+    return highlights
+
+
+def party_card(party, fields, highlights, report):
     pid = party["id"]
     name = proper(party["legal_name"])
     short = fields.get("abbreviation", {}).get("value")
@@ -80,23 +92,29 @@ def party_card(party, fields, report):
         else:
             fact = link(target + "-kurulus", item["status"] if item and item["status"] else "Kartta kayıt yok", "muted")
         facts.append(f"<dt>{label}</dt><dd>{fact}</dd>")
+    points = []
+    for item in highlights:
+        citation = link(report + "#source-" + quote(item["passage"]), item["source"], "evidence-link")
+        points.append(f'<li><p class="finding" data-provenance="summary">{e(item["text"])}</p>{citation}</li>')
+    lead = '<ul class="highlights">' + "".join(points) + '</ul>' if points else ""
     sections = " ".join(link(target + "-" + key, label) for key, label in SECTIONS.items() if key != "kurulus")
     if pid == "dem":
         sections += " " + link("dem-belgeleri.html", "HDP programı ve DEM belgeleri")
     return f'''<article class="party tile" data-search="{e(name+" "+(short or ""))}">
-<div class="party-head">{abbreviation}<h3>{link(target,name)}</h3></div><dl>{"".join(facts)}</dl>
+<div class="party-head">{abbreviation}<h3>{link(target,name)}</h3></div>{lead}
+<details class="identity"><summary>Kuruluş ve başkanlık</summary><dl>{"".join(facts)}</dl></details>
 <div class="sections">{sections}</div><div class="card-foot">{link(target,"Dosyayı aç →","action")}{link("karsilastirma/?parti="+pid,"Karşılaştır","compare-link")}</div></article>'''
 
 
-def home(parties, fields, topics, report, edition):
+def home(parties, fields, highlights, topics, report, edition):
     examples = ("demokrasi-katilim", "asgari-ucret", "genel-baskan-secimi")
     shortcuts = "".join(link("karsilastirma/" + key + ".html", topics[key]["label"]) for key in examples if key in topics)
     side = f'<aside class="feature"><h2>{link("karsilastirma/","Konuya göre karşılaştır →")}</h2><p>Tüzük ve programlarda aynı konuya verilen yanıtları birlikte okuyun.</p><div class="chips">{shortcuts}</div></aside>'
-    intro = hero("Parti kartları", "Partilerin kuruluş bilgilerine göz atın. Tüzük, program, mali kayıtlar ve kaynaklar için parti dosyasını açın.", side)
+    intro = hero("Parti kartları", "Partilerin hangi politikaları savunduğunu ve nasıl örgütlendiğini okuyun. Karttaki belge bağlantısı, özeti destekleyen pasaja götürür.", side)
     if edition:
         intro = intro.replace("</h1>", f'</h1><span class="edition">{e(edition)}</span>', 1)
     toolbar = f'<div class="tools"><h2>Araştırmadaki partiler <small>{len(parties)}</small></h2>{search("Parti ara","Örn. TİP, Saadet")}</div>'
-    cards = "".join(party_card(p, fields[p["id"]], report) for p in parties)
+    cards = "".join(party_card(p, fields[p["id"]], highlights.get(p["id"], []), report) for p in parties)
     return page("Parti kartları", intro + toolbar + f'<div class="cards">{cards}</div><p class="status" role="status" id="durum"></p>', "./", report, "parties")
 
 
@@ -179,6 +197,7 @@ def build(release_dir, site, edition):
     with sqlite3.connect(db_path.resolve().as_uri()+"?immutable=1", uri=True) as db:
         db.row_factory = sqlite3.Row
         parties = list(db.execute("SELECT p.* FROM scope_party s JOIN party p ON p.id=s.party_id ORDER BY s.approved_order"))
+        highlights = card_highlights(db, parties)
         fields = defaultdict(dict)
         for r in db.execute("SELECT f.*,m.status FROM dossier_field f LEFT JOIN missing m ON m.id=f.missing_id"):
             fields[r["party_id"]][r["field"]] = dict(r)
@@ -205,7 +224,7 @@ def build(release_dir, site, edition):
             summaries[row_id].append((field, condition, text))
     dest = site / "karsilastirma"
     dest.mkdir(parents=True, exist_ok=True)
-    (site/"index.html").write_text(home(parties, fields, topics, report, edition))
+    (site/"index.html").write_text(home(parties, fields, highlights, topics, report, edition))
     if any(p["id"] == "dem" for p in parties):
         context = (ASSETS / "dem-belgeleri.html").read_text()
         (site / "dem-belgeleri.html").write_text(page("HDP programı ve DEM Parti belgeleri", context, "./", report, ""))

@@ -661,3 +661,33 @@ footer {
   display: inline-block;
   margin-top: 12px;
 }
+
+.highlights {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+  display: grid;
+  gap: 16px;
+}
+
+.highlights p {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.evidence-link {
+  display: inline-block;
+  margin-top: 4px;
+  padding-block: 3px;
+  font-size: .84rem;
+}
+
+.identity {
+  border-top: 1px solid var(--line);
+  margin-top: auto;
+  padding: 9px 0;
+}
+
+.party .sections {
+  margin-top: 4px;
+}
