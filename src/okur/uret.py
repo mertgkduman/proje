@@ -81,6 +81,8 @@ def party_card(party, fields, report):
             fact = link(target + "-kurulus", item["status"] if item and item["status"] else "Kartta kayıt yok", "muted")
         facts.append(f"<dt>{label}</dt><dd>{fact}</dd>")
     sections = " ".join(link(target + "-" + key, label) for key, label in SECTIONS.items() if key != "kurulus")
+    if pid == "dem":
+        sections += " " + link("dem-belgeleri.html", "HDP programı ve DEM belgeleri")
     return f'''<article class="party tile" data-search="{e(name+" "+(short or ""))}">
 <div class="party-head">{abbreviation}<h3>{link(target,name)}</h3></div><dl>{"".join(facts)}</dl>
 <div class="sections">{sections}</div><div class="card-foot">{link(target,"Dosyayı aç →","action")}{link("karsilastirma/?parti="+pid,"Karşılaştır","compare-link")}</div></article>'''
@@ -152,7 +154,12 @@ def comparison(topic, parties, grouped, summaries, report):
         entries = [row_summary(row, summaries, report) for row in rows]
         first = entries[0] if entries else '<p>Bu konu için karşılaştırma kaydı bulunmuyor.</p>'
         more = f'<details class="more"><summary>Diğer belge ve kayıtlar ({len(entries)-1})</summary>{"".join(entries[1:])}</details>' if len(entries)>1 else ""
-        cards.append(f'<article class="tile result" data-party="{pid}"><h2>{link("../"+report+"#party-"+pid,name)}</h2>{first}{more}</article>')
+        context = ""
+        if pid == "dem" and topic["domain"] == "program":
+            context = link("../dem-belgeleri.html", "HDP programı ve DEM belgeleri", "record-link")
+            if topic["topic_id"] == "asgari-ucret":
+                context += link("../dem-belgeleri.html#asgari-ucret", "2026 asgari ücret önerisi · Basın açıklaması", "record-link")
+        cards.append(f'<article class="tile result" data-party="{pid}"><h2>{link("../"+report+"#party-"+pid,name)}</h2>{first}{context}{more}</article>')
     select = party_filter(parties)
     back = '<a class="back" data-index href="./">← Tüm konular</a>'
     body = back+f'<div class="topic-title"><p class="kind">{DOMAINS[topic["domain"]]}</p><h1>{e(topic["label"])}</h1><p>{e(topic["definition"])}</p></div>'+select+'<p class="status" role="status" id="durum"></p><div class="cards results">'+ "".join(cards)+'</div>'
@@ -187,7 +194,8 @@ def build(release_dir, site, edition):
         for r in db.execute("""SELECT r.*, d.title, m.status, m.reason FROM comparison_row r
               LEFT JOIN document_version v ON v.id=r.version_id LEFT JOIN document d ON d.id=v.document_id
               LEFT JOIN missing m ON m.id=r.missing_id WHERE r.taxonomy_version=?
-              ORDER BY r.source_role IN ('historical','supplement'),r.state!='evidence',r.id""", (version,)):
+              ORDER BY r.state='document_missing', r.state!='evidence',
+                       r.source_role IN ('historical','supplement'), r.id""", (version,)):
             grouped[r["topic_id"], r["party_id"]].append(r)
         summaries = defaultdict(list)
         for row_id, field, condition, text in db.execute("""SELECT DISTINCT c.row_id,c.field,c.condition_key,f.text
@@ -198,6 +206,9 @@ def build(release_dir, site, edition):
     dest = site / "karsilastirma"
     dest.mkdir(parents=True, exist_ok=True)
     (site/"index.html").write_text(home(parties, fields, topics, report, edition))
+    if any(p["id"] == "dem" for p in parties):
+        context = (ASSETS / "dem-belgeleri.html").read_text()
+        (site / "dem-belgeleri.html").write_text(page("HDP programı ve DEM Parti belgeleri", context, "./", report, ""))
     (dest/"index.html").write_text(topic_index(topics, parties, report))
     for key, topic in topics.items():
         (dest/(key+".html")).write_text(comparison(topic, parties, grouped, summaries, report))
