@@ -180,6 +180,7 @@ Kararların tamamı PROJECT.md Key Decisions tablosundadır.
 | 261127-nad | GitHub Release arşivi ve grup diski temizliği | 2026-11-27 | 536a9bf6 | [261127-nad-github-release-ar-ivi-ve-eski-nizlemeler](./quick/261127-nad-github-release-ar-ivi-ve-eski-nizlemeler/) |
 | 261130-2ny | Parti kartları ve 305 konuda karşılaştırma | 2026-11-30 | 8a8a72e9 | [Okur arayüzü](./quick/261130-2ny-parti-kartlar-ve-konuya-g-re-kar-la-t-rm/) |
 | 261130-ike | Kongre kararlarına ve HDP programına erişim | 2026-11-30 | — | [Program belgeleri](./quick/261130-ike-kaynakl-program-bulgular-n-ne-kar-ve-hdp/) |
+| 261130-j62 | Dokuz kartta kaynaklı siyasi hedef ve örgütlenme özeti | 2026-11-30 | d167778f | [Belgeye dayanan kartlar](./quick/261130-j62-dokuz-parti-kart-nda-belgeye-dayanan-zet/) |
 
 ### Roadmap Evolution
 
