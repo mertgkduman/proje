@@ -18,3 +18,11 @@ for (const panel of document.querySelectorAll('[role="tabpanel"]')) {
   nav.append(overview, compare);
   title.after(nav);
 }
+
+const demProgram = document.querySelector("#party-dem-program > h3");
+if (demProgram) {
+  const context = document.createElement("a");
+  context.href = "../../dem-belgeleri.html";
+  context.textContent = "HDP programını ve DEM Parti’nin kongre kararlarını oku";
+  demProgram.after(context);
+}
