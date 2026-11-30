@@ -1,6 +1,12 @@
 # Kaynaklı siyasi parti arşivi
 
-[Güncel HTML raporunu tarayıcıda aç](https://mertgkduman.github.io/proje/arastirma/)
+[Parti kartlarını aç](https://mertgkduman.github.io/proje/arastirma/) · [Konuya göre karşılaştır](https://mertgkduman.github.io/proje/arastirma/karsilastirma/)
+
+Kartlar ve konu sayfaları sürümün SQLite veritabanından üretilir. Hafif sayfalar tam rapordaki kaynaklara ve eski bağlantılara erişim sağlar. Mevcut GitHub Pages ağacında ilgili sürümün `report.html.gz` dosyası yer almalıdır. Aşağıdaki komut Python 3.11 veya üstüyle çalışır.
+
+```sh
+python3 src/okur/uret.py ARSIV_DIZINI/releases/SURUM_KIMLIGI PAGES_DIZINI/arastirma --yayin 'v1.0 · 29 Kasım 2026'
+```
 
 ## Bulgu düzeltmesi ve yeniden üretim
 

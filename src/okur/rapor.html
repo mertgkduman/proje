@@ -1,0 +1,23 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Siyasi partiler araştırma raporu</title></head>
+<body><main><nav><a href="../../">← Parti kartları</a> · <a href="../../karsilastirma/">Karşılaştır</a></nav>
+<p id="status" role="status">Ayrıntılı rapor yükleniyor…</p><p><a href="../../../arsiv/">Rapor ve veri arşivi</a></p></main>
+<script>
+(async () => {
+  try {
+    const response = await fetch("report.html.gz");
+    if (!response.ok || !response.body) throw new Error("report");
+    const stream = response.body.pipeThrough(new DecompressionStream("gzip"));
+    const report = await new Response(stream).text();
+    document.open();
+    document.write(report);
+    document.close();
+    const navigation = document.createElement("script");
+    navigation.src = "../../dosya.js";
+    document.body.append(navigation);
+  } catch {
+    const status = document.getElementById("status");
+    if (status) status.textContent = "Rapor yüklenemedi. Parti kartlarını açabilir veya veri arşivini indirebilirsiniz.";
+  }
+})();
+</script></body></html>
